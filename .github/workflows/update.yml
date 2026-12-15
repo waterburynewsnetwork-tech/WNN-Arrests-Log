@@ -1,10 +1,13 @@
-name: Update arrests
+name: Update reviewed arrests
 on:
   schedule:
     - cron: "15 11 * * *"
   workflow_dispatch: {}
 permissions:
   contents: write
+concurrency:
+  group: public-arrests-feed
+  cancel-in-progress: false
 jobs:
   update:
     runs-on: ubuntu-latest
@@ -14,18 +17,16 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - run: python scrape.py
-      - name: Dashboards (Naugatuck, Middlebury)
-        continue-on-error: true
-        run: |
-          pip install playwright
-          playwright install --with-deps chromium
-          python powerbi_scrape.py
-      - name: Commit changes
+      - name: Test parser and publication gate
+        run: python -m unittest discover -s tests
+      - name: Collect source status
+        run: python scrape.py --output "$RUNNER_TEMP/wnn-intake.json"
+      - name: Refresh public feed from reviewed records only
+        run: python publish_reviewed.py --status "$RUNNER_TEMP/wnn-intake.json"
+      - name: Commit public feed only
         run: |
           git config user.name "arrest-bot"
           git config user.email "arrest-bot@users.noreply.github.com"
-          git add data.json
-          git add -f debug 2>/dev/null || true
-          git diff --cached --quiet || git commit -m "Update arrests"
+          git add -- data.json
+          git diff --cached --quiet || git commit -m "Update reviewed arrests"
           git push

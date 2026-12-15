@@ -41,7 +41,7 @@ a{color:var(--accent)}
 
 <div id="list" aria-live="polite"></div>
 
-<h2>Towns without an automatic feed</h2>
+<h2>Official sources for WNN’s 14 communities</h2>
 <ul class="status" id="linkouts"></ul>
 
 <h2>Source status</h2>
@@ -49,17 +49,25 @@ a{color:var(--accent)}
 </main>
 
 <script>
-// Towns that don't publish a log we can read automatically. Add a url when you find one.
+// Official links are useful even where no automated feed is available.
 const LINK_OUTS = [
-  {town:"Bristol", note:"Posts PDF logs; the site blocks automated reading.", url:"https://www.bristolct.gov/560/Arrest-Blotter"},
-  {town:"Naugatuck", note:"Power BI dashboard, refreshed daily. Tap Arrests, the last button on the left.", url:"https://app.powerbi.com/view?r=eyJrIjoiYzg2Zjc5ZmUtYWYyZi00ZDQ5LTgyNjgtZGU4YjI1ZWEyZTUxIiwidCI6IjNiMjc3NDMwLTNjOGYtNGQ3Yy04Y2EwLTY2Zjk5YzA0MTcwYSIsImMiOjJ9"},
-  {town:"Middlebury", note:"Dashboard on Power BI.", url:"https://app.powerbigov.us/view?r=eyJrIjoiMDQ5ZjI3ZmItOWU1MS00ZDkyLWE4N2YtMTMxYTY3NjU2ZTA0IiwidCI6ImU5YzM5MTVjLTRkNjgtNDY1MC1iNDUzLTViNmI3ZDQxYzA3NSJ9"},
-  {town:"Waterbury", note:"Posts on Facebook.", url:""},
-  {town:"Plymouth/Terryville", note:"Posts on Facebook.", url:""},
-  {town:"Thomaston", note:"Posts on Facebook.", url:""},
-  {town:"Southbury", note:"Posts on Facebook.", url:""}
+  {town:"Bristol", note:"Police blotter PDFs.", url:"https://www.bristolct.gov/560/Arrest-Blotter"},
+  {town:"Cheshire", note:"Police arrest and citation logs.", url:"https://www.cheshirect.gov/211/Arrest-Citation-Logs"},
+  {town:"Middlebury", note:"Police dashboard; manual review.", url:"https://app.powerbigov.us/view?r=eyJrIjoiMDQ5ZjI3ZmItOWU1MS00ZDkyLWE4N2YtMTMxYTY3NjU2ZTA0IiwidCI6ImU5YzM5MTVjLTRkNjgtNDY1MC1iNDUzLTViNmI3ZDQxYzA3NSJ9"},
+  {town:"Naugatuck", note:"Arrest reports and press releases; manual review.", url:"https://naugatuckpd.gov/records/arrests-press-releases"},
+  {town:"Plymouth/Terryville", note:"Police department and records contact.", url:"https://www.plymouthct.gov/departments/police"},
+  {town:"Prospect", note:"Police department and selected State Police releases.", url:"https://prospectpolice.org/"},
+  {town:"Southbury", note:"Police records division; requests and manual review.", url:"https://www.southbury-ct.org/police-records-division"},
+  {town:"Southington", note:"Official police arrest PDFs.", url:"https://southingtonpolice.org/arrests-log/"},
+  {town:"Thomaston", note:"Police department and records requests.", url:"https://www.thomastonct.gov/entities/police-department"},
+  {town:"Torrington", note:"Crime mapping and reported activity, not an arrest feed.", url:"https://www.torringtonct-pd.gov/206/Crime-Mapping"},
+  {town:"Waterbury", note:"Selected department news and press releases, not a complete blotter.", url:"https://www.wtbypd.org/newsroom/news"},
+  {town:"Watertown/Oakville", note:"Police department with an Arrest Log link; manual review.", url:"https://www.watertownct.org/departments/police_department/index.php"},
+  {town:"Wolcott", note:"Police department; automated feed not verified.", url:"https://wolcottct.org/224/Police-Department"},
+  {town:"Woodbury", note:"Resident trooper program; automated feed not verified.", url:"https://woodburyct.org/index.asp?SEC=CC63EDC9-2B18-45B5-A887-3574BB8F3B1B&Type=B_BASIC"}
 ];
 
+const COVERAGE = ["Bristol","Cheshire","Middlebury","Naugatuck","Plymouth/Terryville","Prospect","Southbury","Southington","Thomaston","Torrington","Waterbury","Watertown/Oakville","Wolcott","Woodbury"];
 const $ = id => document.getElementById(id);
 const fmtDay = iso => new Date(iso + "T12:00:00").toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"});
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -70,7 +78,7 @@ function render(){
   const rows = data.arrests.filter(a => (!town || a.town === town) &&
     (!q || (a.name + " " + a.charges.join(" ")).toLowerCase().includes(q)));
   if (!rows.length){
-    $("list").innerHTML = '<p class="status">No arrests match. Logs are posted weekly to monthly, so recent days may not appear yet.</p>';
+    $("list").innerHTML = '<p class="status">No reviewed entries match. This is not a complete arrest count; official report schedules and coverage vary.</p>';
     return;
   }
   let html = "", day = "";
@@ -82,16 +90,21 @@ function render(){
   $("list").innerHTML = html;
 }
 
-fetch("data.json", {cache:"no-store"}).then(r => r.json()).then(d => {
-  data = d;
-  const names = Object.keys(d.towns);
-  $("town").insertAdjacentHTML("beforeend", names.map(t => `<option>${esc(t)}</option>`).join(""));
+$("town").insertAdjacentHTML("beforeend", COVERAGE.map(t => `<option>${esc(t)}</option>`).join(""));
+fetch("data.json", {cache:"no-store"}).then(r => {
+  if (!r.ok) throw new Error("Feed unavailable");
+  return r.json();
+}).then(d => {
+  if (!Array.isArray(d.arrests) || !d.towns || typeof d.towns !== "object") throw new Error("Invalid feed");
+  data = {...d, arrests:d.arrests.filter(a => a && typeof a.name === "string" &&
+    /^\d{4}-\d{2}-\d{2}$/.test(a.date) && Array.isArray(a.charges) && COVERAGE.includes(a.town))};
+  const names = COVERAGE;
   $("updated").textContent = d.updated
     ? "Updated " + new Date(d.updated).toLocaleString("en-US",{dateStyle:"medium",timeStyle:"short"})
     : "No data yet. The first update runs after setup.";
   $("status").innerHTML = names.map(t => {
-    const s = d.towns[t];
-    const latest = s.latest ? "latest arrest listed " + fmtDay(s.latest) : "no arrests listed";
+    const s = d.towns[t] || {status:"No automated source verified"};
+    const latest = s.latest ? "latest reviewed entry " + fmtDay(s.latest) : "no reviewed entries listed";
     return `<li><b>${esc(t)}</b>: ${esc(s.status)}, ${latest}.${s.note ? " " + esc(s.note) : ""}</li>`;
   }).join("");
   render();
