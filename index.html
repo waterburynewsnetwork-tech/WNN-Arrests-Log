@@ -60,6 +60,7 @@ const LINK_OUTS = [
   {town:"Southbury", note:"Posts on Facebook.", url:""}
 ];
 
+const COVERAGE = ["Bristol","Cheshire","Middlebury","Naugatuck","Plymouth/Terryville","Prospect","Southbury","Southington","Thomaston","Torrington","Waterbury","Watertown/Oakville","Wolcott","Woodbury"];
 const $ = id => document.getElementById(id);
 const fmtDay = iso => new Date(iso + "T12:00:00").toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"});
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -70,7 +71,7 @@ function render(){
   const rows = data.arrests.filter(a => (!town || a.town === town) &&
     (!q || (a.name + " " + a.charges.join(" ")).toLowerCase().includes(q)));
   if (!rows.length){
-    $("list").innerHTML = '<p class="status">No arrests match. Logs are posted weekly to monthly, so recent days may not appear yet.</p>';
+    $("list").innerHTML = '<p class="status">No reviewed entries match. This is not a complete arrest count; official report schedules and coverage vary.</p>';
     return;
   }
   let html = "", day = "";
@@ -82,16 +83,21 @@ function render(){
   $("list").innerHTML = html;
 }
 
-fetch("data.json", {cache:"no-store"}).then(r => r.json()).then(d => {
-  data = d;
-  const names = Object.keys(d.towns);
-  $("town").insertAdjacentHTML("beforeend", names.map(t => `<option>${esc(t)}</option>`).join(""));
+$("town").insertAdjacentHTML("beforeend", COVERAGE.map(t => `<option>${esc(t)}</option>`).join(""));
+fetch("data.json", {cache:"no-store"}).then(r => {
+  if (!r.ok) throw new Error("Feed unavailable");
+  return r.json();
+}).then(d => {
+  if (!Array.isArray(d.arrests) || !d.towns || typeof d.towns !== "object") throw new Error("Invalid feed");
+  data = {...d, arrests:d.arrests.filter(a => a && typeof a.name === "string" &&
+    /^\d{4}-\d{2}-\d{2}$/.test(a.date) && Array.isArray(a.charges) && COVERAGE.includes(a.town))};
+  const names = COVERAGE;
   $("updated").textContent = d.updated
     ? "Updated " + new Date(d.updated).toLocaleString("en-US",{dateStyle:"medium",timeStyle:"short"})
     : "No data yet. The first update runs after setup.";
   $("status").innerHTML = names.map(t => {
-    const s = d.towns[t];
-    const latest = s.latest ? "latest arrest listed " + fmtDay(s.latest) : "no arrests listed";
+    const s = d.towns[t] || {status:"No automated source verified"};
+    const latest = s.latest ? "latest reviewed entry " + fmtDay(s.latest) : "no reviewed entries listed";
     return `<li><b>${esc(t)}</b>: ${esc(s.status)}, ${latest}.${s.note ? " " + esc(s.note) : ""}</li>`;
   }).join("");
   render();
