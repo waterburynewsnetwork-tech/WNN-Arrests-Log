@@ -1,25 +1,27 @@
 {
- "updated": "2026-12-14T02:26:51+00:00",
+ "updated": "2026-12-15T08:35:40+00:00",
  "window_days": 30,
  "arrests": [],
  "towns": {
+  "Bristol": {
+   "status": "ok",
+   "note": "Source checked; records appear here only after editorial review.",
+   "latest": null
+  },
   "Cheshire": {
-   "status": "warning",
-   "logs_read": 4,
-   "latest": null,
-   "note": "No arrests parsed; no arrests in the window, or the PDF layout changed."
+   "status": "ok",
+   "note": "Source checked; records appear here only after editorial review.",
+   "latest": null
   },
   "Watertown/Oakville": {
    "status": "error",
-   "logs_read": 0,
-   "latest": null,
-   "note": "Could not load log page: robots.txt disallows automated access"
+   "note": "Automated collection is unavailable; consult the official source.",
+   "latest": null
   },
   "Southington": {
-   "status": "error",
-   "logs_read": 0,
-   "latest": null,
-   "note": "Could not load log page: robots.txt disallows automated access"
+   "status": "ok",
+   "note": "Source checked; records appear here only after editorial review.",
+   "latest": null
   }
  }
 }
