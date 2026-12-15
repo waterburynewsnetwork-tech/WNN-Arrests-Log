@@ -29,6 +29,9 @@ OUT = "data.json"
 # parser "middlebury": logs where "Arrested:" starts each entry and the name follows later
 # *Southington's PDF layout has not been verified; the run reports a warning if nothing parses.
 TOWNS = [
+    {"town": "Bristol", "parser": "blocks",
+     "index": "https://www.bristolct.gov/560/Arrest-Blotter",
+     "link": r"^/DocumentCenter/View/\d+/[^?#]+" , "newest_last": True},
     {"town": "Cheshire", "parser": "blocks",
      "index": "https://www.cheshirect.gov/211/Arrest-Citation-Logs",
      "link": r"DocumentCenter/View/\d+/[^?]*arrest"},
@@ -109,7 +112,7 @@ def find_logs(cfg):
             if url not in seen:
                 seen.add(url)
                 out.append(url)
-    return out[:MAX_LOGS] if len(out) <= MAX_LOGS else out[:MAX_LOGS]
+    return (out[::-1] if cfg.get("newest_last") else out)[:MAX_LOGS]
 
 
 def dates_in(s, today):

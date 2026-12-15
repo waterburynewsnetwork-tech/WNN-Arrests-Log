@@ -2,6 +2,13 @@
 
 The live-facing page reads **reviewed** records from `data.json`. The 14-town picker is not a claim that all 14 towns have feeds.
 
+## Source audit, December 15, 2026
+
+- **Pilot import tested:** Bristol, Cheshire and Southington. Official PDFs produced private review candidates. This does not certify every report or date window.
+- **Manual review (official log, report or dashboard located):** Middlebury, Naugatuck, Watertown/Oakville. Watertown’s programmatic run did not read a usable log.
+- **Manual review (agency link, selected releases, mapping or records requests only):** Plymouth/Terryville, Prospect, Southbury, Thomaston, Torrington, Waterbury, Wolcott and Woodbury. No automated arrest feed was verified for these towns.
+- GoDaddy mobile preview displays the existing source directory. The draft branch is not connected to that page. Do not replace the current directory or publish the redesign until the reviewed feed is ready.
+
 ## Review workflow
 
 1. Install `requirements.txt` in a virtual environment, then run `python scrape.py --output /tmp/wnn-intake.json` on a private machine. The output is not a public feed. The script respects source restrictions; a source it cannot read remains unavailable. The dashboard scripts are separate and not run by the public workflow.
